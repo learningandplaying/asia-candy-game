@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Candy Knowledge – حلوى المعرفة</title>
+<meta name="claude:search" content="A colourful match-3 candy puzzle game for classrooms, in Arabic, where players swap candies on an 8x8 board across three levels and answer the teacher's own multiple-choice questions for bonus points and moves. Teachers type questions or generate ten from a photo of their lesson, review and edit them, then add them to the game. Similar to Candy Crush-style puzzle games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#3b1366;--pink:#ff2d7a;--pink2:#ff6aa8;--sky:#27b6ff;--gold:#ffc81a;--green:#25b83d;--line:#f1dcff;--bs:min(94vw,calc(100dvh - 236px),620px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;font:16px/1.5 "Baloo Bhaijaan 2",system-ui,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:linear-gradient(180deg,#3fbdfd 0%,#8fe1ff 46%,#ffd3ea 100%) fixed;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;cursor:pointer;color:inherit}
+input,textarea,select{font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 24px;border:0;border-radius:999px;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(#ff7ab2,#ff2d7a);box-shadow:0 5px 0 #c0115a,0 10px 18px rgba(120,0,60,.25);text-shadow:0 1px 0 rgba(0,0,0,.18);transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c0115a}.btn:focus-visible,.ans:focus-visible,.node:focus-visible,.icon:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.btn.green{background:linear-gradient(#6ff07c,#1fb43a);box-shadow:0 5px 0 #13852a,0 10px 18px rgba(0,90,20,.25)}
+.btn.blue{background:linear-gradient(#6fd2ff,#1f8bff);box-shadow:0 5px 0 #0b5bc4,0 10px 18px rgba(0,50,140,.25)}
+.btn.ghost{background:#fff;color:var(--ink);text-shadow:none;box-shadow:0 5px 0 #d9c3f2,0 10px 18px rgba(60,0,120,.15)}
+.btn[disabled]{opacity:.55;pointer-events:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>
+
+<style>
+.scenery{position:fixed;inset:auto 0 0 0;width:100%;height:32vh;pointer-events:none;z-index:0}
+.cloud{position:fixed;background:#fff;border-radius:999px;opacity:.75;pointer-events:none;z-index:0;filter:blur(1px)}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:55%;height:160%;left:15%;bottom:20%}.cloud::after{width:40%;height:130%;right:12%;bottom:25%}
+</style>
+<div class="cloud" style="width:120px;height:34px;top:7%;left:6%"></div>
+<div class="cloud" style="width:90px;height:26px;top:15%;right:8%"></div>
+<div class="cloud" style="width:70px;height:22px;top:30%;left:70%;opacity:.5"></div>
+<svg class="scenery" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+<defs><pattern id="stripe" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="40" height="40" fill="#ff8fc4"/><rect width="18" height="40" fill="#ffd0e6"/></pattern></defs>
+<path d="M0 170 Q150 80 300 150 T600 140 T900 130 T1200 150 V300 H0Z" fill="#ffb7d8"/>
+<path d="M0 220 Q200 140 420 210 T820 200 T1200 190 V300 H0Z" fill="url(#stripe)" opacity=".9"/>
+<path d="M0 260 Q300 220 600 255 T1200 245 V300 H0Z" fill="#ff6fae"/>
+<g><rect x="96" y="120" width="8" height="120" fill="#fff"/><circle cx="100" cy="112" r="34" fill="#ffd21f"/><circle cx="100" cy="112" r="22" fill="none" stroke="#ff2d7a" stroke-width="8"/></g>
+<g><rect x="1076" y="110" width="8" height="130" fill="#fff"/><circle cx="1080" cy="100" r="30" fill="#2fcf4a"/><circle cx="1080" cy="100" r="18" fill="none" stroke="#fff" stroke-width="7"/></g>
+</svg>
+
+<!-- ============ GAME ============ -->
+<style>
+#app{position:relative;z-index:1;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 8px max(10px,env(safe-area-inset-bottom))}
+.hud{width:var(--bs);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:stretch}
+.pill{background:rgba(255,255,255,.93);border-radius:20px;box-shadow:0 4px 0 rgba(90,20,150,.18);padding:6px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.pill small{font-size:13px;font-weight:700;color:#8a52c7}
+.pill b{font-size:26px;font-weight:800}
+#movesPill b{color:var(--pink);font-size:30px}
+#movesPill.low{animation:low .7s infinite alternate}
+@keyframes low{to{background:#ffe1ec;transform:scale(1.06)}}
+.scoreP{align-items:stretch}
+.scoreRow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.scoreRow b{font-size:24px}
+.bar{position:relative;height:14px;margin-top:5px;border-radius:99px;background:#efe2ff;overflow:visible}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:99px;background:linear-gradient(90deg,#ffcf1a,#ff2d7a);transition:width .4s}
+.bar svg{position:absolute;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);fill:#d9c6ef;stroke:#fff;stroke-width:2;transition:fill .3s,transform .3s}
+.bar svg.on{fill:#ffc81a;transform:translate(-50%,-50%) scale(1.25)}
+.side{display:flex;flex-direction:column;gap:6px}
+.icon{width:48px;height:40px;border:0;border-radius:14px;background:#fff;box-shadow:0 4px 0 rgba(90,20,150,.18);display:grid;place-items:center;font-weight:800;font-size:14px}
+.icon svg{width:22px;height:22px;fill:var(--ink)}
+.lvTag{font-size:13px;font-weight:800;text-align:center;background:var(--ink);color:#fff;border-radius:12px;padding:2px 6px}
+#board{position:relative;width:var(--bs);height:var(--bs);direction:ltr;padding:calc(var(--bs)*.012);border-radius:22px;background:rgba(48,26,120,.55);border:4px solid rgba(255,255,255,.85);box-shadow:0 14px 30px rgba(60,0,110,.35),inset 0 0 0 3px rgba(255,255,255,.15);touch-action:none}
+.cells{position:absolute;inset:calc(var(--bs)*.012);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.cells i{background:rgba(255,255,255,.13)}.cells i.d{background:rgba(255,255,255,.05)}
+#layer{position:absolute;inset:calc(var(--bs)*.012);overflow:hidden;border-radius:12px}
+.cd{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .3s cubic-bezier(.35,1.25,.6,1);will-change:transform}
+.cd.nofx{transition:none}
+.cd .in{width:100%;height:100%;padding:5%;transition:transform .15s}
+.cd svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 2px rgba(30,0,60,.35));overflow:visible}
+.cd.sel .in{animation:sel .55s infinite alternate}
+@keyframes sel{from{transform:scale(1.04)}to{transform:scale(1.18) rotate(-6deg)}}
+.cd.hint .in{animation:hint .5s 3 ease-in-out}
+@keyframes hint{25%{transform:rotate(-14deg) scale(1.1)}75%{transform:rotate(14deg) scale(1.1)}}
+.cd.special .in{animation:shine 1.6s infinite}
+@keyframes shine{50%{filter:brightness(1.25) drop-shadow(0 0 6px #fff)}}
+.cd.pop .in{animation:pop .26s forwards}
+@keyframes pop{40%{transform:scale(1.35);opacity:1}100%{transform:scale(0);opacity:0}}
+.cd.born .in{animation:born .35s}
+@keyframes born{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.3)}}
+.cd.glow .in{filter:drop-shadow(0 0 10px #fff) brightness(1.3)}
+#fx{position:absolute;inset:calc(var(--bs)*.012);pointer-events:none;overflow:hidden;border-radius:12px}
+.beam{position:absolute;background:linear-gradient(90deg,transparent,#fff 30%,#fff 70%,transparent);box-shadow:0 0 20px #fff;animation:beamH .45s forwards}
+.beam.v{background:linear-gradient(180deg,transparent,#fff 30%,#fff 70%,transparent);animation-name:beamV}
+@keyframes beamH{from{transform:scaleX(0) scaleY(.4);opacity:1}50%{transform:scaleX(1) scaleY(.7)}to{transform:scaleX(1) scaleY(.1);opacity:0}}
+@keyframes beamV{from{transform:scaleY(0) scaleX(.4);opacity:1}50%{transform:scaleY(1) scaleX(.7)}to{transform:scaleY(1) scaleX(.1);opacity:0}}
+.ring{position:absolute;border-radius:50%;border:6px solid #fff;box-shadow:0 0 25px #fff,inset 0 0 25px #fff;animation:ring .5s forwards}
+@keyframes ring{from{transform:scale(.2);opacity:1}to{transform:scale(1.2);opacity:0}}
+.flash{position:absolute;inset:0;background:radial-gradient(circle,#fff,rgba(255,255,255,0) 70%);animation:flash .6s forwards}
+@keyframes flash{from{opacity:1}to{opacity:0}}
+.pt{position:absolute;width:9px;height:9px;border-radius:50%;margin:-4px;animation:fly .55s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.sp{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:calc(var(--bs)*.05);color:#fff;text-shadow:0 2px 0 #c0115a,0 0 8px #ff2d7a;animation:rise .9s forwards;white-space:nowrap}
+@keyframes rise{from{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}to{opacity:0;transform:translate(-50%,-160%)}}
+.banner{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font-weight:800;font-size:calc(var(--bs)*.1);color:#fff;white-space:nowrap;-webkit-text-stroke:2px #b5005a;text-shadow:0 5px 0 #b5005a,0 0 24px #ff69b4;animation:ban 1.1s forwards;direction:rtl}
+@keyframes ban{0%{transform:translate(-50%,-50%) scale(0) rotate(-12deg)}25%{transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.9)}}
+.lessonBar{width:var(--bs);display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,.88);border-radius:16px;padding:5px 12px;font-size:14px;font-weight:700;box-shadow:0 4px 0 rgba(90,20,150,.15)}
+.lessonBar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dots{display:flex;gap:4px;flex:none}.dots i{width:10px;height:10px;border-radius:50%;background:#e6d5fa}.dots i.on{background:var(--pink)}
+</style>
+<main id="app" aria-label="لوحة اللعب">
+  <div class="hud">
+    <div class="pill" id="movesPill"><small>الحركات</small><b id="moves">0</b></div>
+    <div class="pill scoreP">
+      <div class="scoreRow"><small>النقاط</small><b id="score">0</b><small id="target">الهدف 0</small></div>
+      <div class="bar" id="bar"><i id="barFill"></i></div>
+    </div>
+    <div class="side">
+      <button class="icon" id="menuBtn" aria-label="القائمة"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="3" rx="1.5"/><rect x="3" y="10.5" width="18" height="3" rx="1.5"/><rect x="3" y="16" width="18" height="3" rx="1.5"/></svg></button>
+      <div class="lvTag" id="lvTag">م 1</div>
+    </div>
+  </div>
+  <div id="board">
+    <div class="cells" id="cells"></div>
+    <div id="layer"></div>
+    <div id="fx"></div>
+  </div>
+  <div class="lessonBar"><span id="lessonInfo"></span><div class="dots" id="qDots" title="الحركات حتى السؤال التالي"></div></div>
+</main>
+
+<!-- ============ HOME ============ -->
+<style>
+.screen{position:fixed;inset:0;z-index:20}
+.home{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(18px,env(safe-area-inset-top)) 18px 24px;overflow:auto;background:radial-gradient(circle at 50% 18%,#b7ecff 0,rgba(183,236,255,0) 40%),linear-gradient(180deg,#3fbdfd 0%,#8fe1ff 50%,#ffc4e1 100%)}
+.logo{text-align:center}
+.logo .row{display:flex;justify-content:center;gap:6px;margin-bottom:-6px}
+.logo .row svg{width:44px;height:44px;animation:bob 2s infinite ease-in-out}
+.logo .row svg:nth-child(2n){animation-delay:-1s}
+@keyframes bob{50%{transform:translateY(-8px) rotate(8deg)}}
+.logo h1{margin:0;font-size:clamp(44px,12vw,72px);line-height:1.05;font-weight:800;color:#fff;-webkit-text-stroke:3px #c0115a;paint-order:stroke fill;text-shadow:0 6px 0 #c0115a,0 12px 20px rgba(120,0,60,.35)}
+.logo p{margin:4px 0 0;font-size:22px;font-weight:800;color:var(--ink);letter-spacing:.5px;direction:ltr}
+.lessonCard{width:min(440px,100%);background:#fff;border-radius:22px;padding:12px 16px;box-shadow:0 6px 0 rgba(90,20,150,.18);display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.35}
+.lessonCard b{font-size:20px}.lessonCard span{font-size:15px;color:#6b3aa0}.lessonCard .warn{color:#c0115a;font-weight:700}
+.map{display:flex;align-items:center;justify-content:center;gap:0;direction:ltr}
+.map .path{width:38px;height:8px;background:repeating-linear-gradient(90deg,#fff 0 8px,transparent 8px 14px)}
+.node{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:radial-gradient(circle at 35% 30%,#ff9cc7,#ff2d7a 65%,#a8004a);box-shadow:0 6px 0 #a8004a,0 12px 18px rgba(120,0,60,.3);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.node .n{font-size:30px;font-weight:800}
+.node .st{display:flex;gap:1px;margin-top:3px}.node .st svg{width:14px;height:14px;fill:rgba(255,255,255,.4)}.node .st svg.on{fill:#ffe14d}
+.node.cur{animation:nodeP 1s infinite alternate}
+@keyframes nodeP{to{transform:scale(1.1)}}
+.node.locked{background:radial-gradient(circle at 35% 30%,#ddd,#9b8fb0);box-shadow:0 6px 0 #6f6485;pointer-events:none}
+.homeBtns{display:flex;flex-direction:column;gap:14px;width:min(320px,100%)}
+.homeBtns .big{font-size:24px;min-height:60px}
+.mini{display:flex;gap:10px;justify-content:center}
+.mini .icon{width:auto;padding:0 14px;color:var(--ink)}
+</style>
+<section class="screen home" id="home">
+  <div class="logo">
+    <div class="row" id="logoCandies"></div>
+    <h1>حلوى المعرفة</h1>
+    <p>Candy Knowledge</p>
+  </div>
+  <div class="lessonCard" id="homeLesson"></div>
+  <div class="map" id="map"></div>
+  <div class="homeBtns">
+    <button class="btn green big" id="playBtn">ابدأ اللعب</button>
+    <button class="btn ghost" id="teacherBtn">إعدادات المعلّم</button>
+  </div>
+  <div class="mini"><a class="icon" href="index.html" style="text-decoration:none">الموقع الرئيسي</a><button class="icon" id="soundBtn"></button></div>
+</section>
+
+<!-- ============ TEACHER ============ -->
+<style>
+.sheet{display:flex;flex-direction:column;background:#fbf6ff;-webkit-user-select:text;user-select:text;z-index:30}
+.tbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:var(--ink);color:#fff}
+.tbar h2{margin:0;font-size:24px}
+.tbar .btn{min-height:42px;padding:6px 18px;font-size:16px}
+.tbody{flex:1;overflow:auto;padding:14px 14px 30px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.panel{width:min(760px,100%);background:#fff;border-radius:20px;padding:16px;box-shadow:0 3px 0 var(--line),0 6px 20px rgba(80,20,140,.08)}
+.panel h3{margin:0 0 8px;font-size:21px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel p{margin:0 0 10px;color:#5d3a86}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label.f{display:flex;flex-direction:column;gap:3px;font-weight:700;font-size:14px}
+.f input,.f textarea,.f select,.rv textarea,.rv input[type=text]{width:100%;border:2px solid #e3d0f7;border-radius:12px;padding:9px 11px;background:#fff;color:var(--ink)}
+.f input:focus,.f textarea:focus,.rv textarea:focus,.rv input:focus{outline:none;border-color:var(--pink)}
+textarea{resize:vertical;min-height:64px}
+.ai{border:3px solid #ffc0dc;background:linear-gradient(180deg,#fff,#fff4fa)}
+.tag{font-size:13px;background:var(--pink);color:#fff;border-radius:99px;padding:1px 10px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:3px dashed #ff8fc4;border-radius:18px;padding:18px;text-align:center;font-weight:700;background:#fff;cursor:pointer;min-height:96px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop svg{width:34px;height:34px;fill:var(--pink)}
+.drop:focus-within{outline:3px solid var(--pink)}
+#thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.th{position:relative;width:88px;height:88px;border-radius:12px;overflow:hidden;border:2px solid #e3d0f7}
+.th img{width:100%;height:100%;object-fit:cover}
+.th button{position:absolute;top:3px;left:3px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(59,19,102,.85);color:#fff;font-weight:800;line-height:1}
+.aiRow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:8px}
+.aiRow label.f{flex:1 1 180px}
+.state{border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:15px;font-weight:600}
+.state.ok{background:#e6fbe9;color:#11692a}.state.no{background:#fff3d6;color:#7a4a00}.state.wait{background:#efe6ff;color:#5d3a86}
+#aiStatus{margin-top:10px;font-weight:700;min-height:1.5em}
+#aiStatus.err{color:#c0115a}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid #ffc0dc;border-top-color:var(--pink);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-inline-end:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+details{margin-top:12px;border-top:2px solid var(--line);padding-top:10px}
+summary{font-weight:800;cursor:pointer}
+details ol{padding-inline-start:20px;margin:8px 0}
+.small{font-size:13px;color:#7a5aa0}
+.rv,.qi{border:2px solid #eadcf8;border-radius:16px;padding:12px;margin-bottom:10px;background:#fff}
+.rv.off{opacity:.5}
+.rvTop,.qa{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.rvTop b{color:var(--pink)}
+.ch{display:flex;align-items:center;gap:8px;margin-top:6px}
+.ch input[type=radio]{width:22px;height:22px;accent-color:var(--green);flex:none}
+.ev{margin:8px 0 0!important;font-size:13px;color:#7a5aa0!important;background:#f7f0ff;border-radius:10px;padding:6px 9px}
+.lnk{border:0;background:none;font-weight:800;padding:6px 8px;border-radius:10px;color:var(--ink)}
+.lnk.red{color:#c0115a}.lnk:hover{background:#f3e8ff}
+.qi .qh{font-weight:700}
+.qi ol{margin:6px 0 0;padding-inline-start:22px}
+.qi li.c{color:var(--green);font-weight:800}
+.qi li.c::after{content:" ✓"}
+.empty{color:#8a6ab0;text-align:center;padding:10px}
+.rowB{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.tfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:2px solid var(--line)}
+#countBadge{font-weight:800}
+#countBadge.low{color:#c0115a}
+</style>
+<section class="screen sheet" id="teacher" hidden>
+  <div class="tbar"><h2>إعدادات المعلّم</h2><button class="btn ghost" id="tClose">رجوع للعبة</button></div>
+  <div class="tbody">
+    <div class="panel">
+      <h3>معلومات الدرس</h3>
+      <div class="grid3">
+        <label class="f">عنوان الدرس<input id="lTitle" type="text" maxlength="80" placeholder="مثال: دورة الماء"></label>
+        <label class="f">المادة<input id="lSubject" type="text" maxlength="40" placeholder="مثال: العلوم"></label>
+        <label class="f">الصف<input id="lGrade" type="text" maxlength="30" placeholder="مثال: الرابع"></label>
+      </div>
+    </div>
+
+    <div class="panel ai">
+      <h3>توليد الأسئلة من صورة الدرس <span class="tag">ذكاء اصطناعي</span></h3>
+      <p>ارفع صورة صفحة الدرس (أو حتى 4 صفحات)، فتُكتب 10 أسئلة اختيار من متعدد من محتوى الصورة فقط، ثم تراجعها قبل إضافتها.</p>
+      <div class="state wait" id="aiState"><span class="spin"></span>جارٍ التحقق من توفر التوليد الذكي…</div>
+      <label class="drop" id="drop"><input type="file" id="aiFile" accept="image/*" multiple>
+        <svg viewBox="0 0 24 24"><path d="M19 7h-2.2l-1.4-2H8.6L7.2 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Zm-7 11a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-2a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg>
+        <span>اضغط لاختيار صورة الدرس أو التقاطها</span><span class="small">JPG أو PNG · حتى 4 صور</span></label>
+      <div id="thumbs"></div>
+      <div class="aiRow">
+        <label class="f">لغة الأسئلة<select id="aiLang"><option value="auto">نفس لغة الدرس</option><option value="Arabic">العربية</option><option value="English">English</option><option value="French">Français</option></select></label>
+        <button class="btn" id="aiGo">توليد 10 أسئلة</button>
+        <button class="btn ghost" id="aiStop" hidden>إيقاف</button>
+      </div>
+      <div id="aiStatus" role="status"></div>
+      <details id="aiAlt">
+        <summary>طريقة بديلة: استخدم أي مساعد ذكاء اصطناعي</summary>
+        <ol>
+          <li>انسخ الطلب الجاهز أدناه.</li>
+          <li>افتح أي مساعد ذكاء اصطناعي يقرأ الصور، وأرفق صورة الدرس، والصق الطلب.</li>
+          <li>انسخ الرد كاملًا والصقه في المربع الثاني، ثم اضغط «استيراد للمراجعة».</li>
+        </ol>
+        <label class="f">الطلب الجاهز<textarea id="aiPrompt" readonly rows="5" dir="ltr"></textarea></label>
+        <div class="rowB"><button class="btn blue" id="copyPrompt">نسخ الطلب</button></div>
+        <label class="f" style="margin-top:12px">الصق رد المساعد هنا<textarea id="aiPaste" rows="5" dir="ltr" placeholder='{"questions":[ ... ]}'></textarea></label>
+        <div class="rowB"><button class="btn blue" id="importBtn">استيراد للمراجعة</button></div>
+      </details>
+    </div>
+
+    <div class="panel" id="reviewPanel" hidden>
+      <h3>راجع الأسئلة المولّدة <span class="tag" id="rvCount"></span></h3>
+      <p>تحقّق من كل سؤال مقابل الدرس: عدّل النص أو الخيارات، غيّر الإجابة الصحيحة، أو احذف ما لا يناسب. تظهر تحت كل سؤال الجملة التي بُني عليها من الدرس.</p>
+      <div id="reviewList"></div>
+      <div class="rowB"><button class="btn green" id="addAll">إضافة الأسئلة إلى اللعبة</button><button class="btn ghost" id="discard">تجاهل الكل</button></div>
+    </div>
+
+    <div class="panel" id="formPanel">
+      <h3 id="formTitle">إضافة سؤال يدويًا</h3>
+      <label class="f">نص السؤال<textarea id="fQ" rows="2" dir="auto" maxlength="300"></textarea></label>
+      <div class="small" style="margin-top:8px">اكتب ثلاثة خيارات، واختر الدائرة بجانب الإجابة الصحيحة.</div>
+      <div id="fChoices"></div>
+      <label class="f" style="margin-top:8px">شرح يظهر عند الخطأ (اختياري)<input id="fExp" type="text" dir="auto" maxlength="200"></label>
+      <div class="rowB"><button class="btn green" id="fSave">إضافة السؤال</button><button class="btn ghost" id="fCancel" hidden>إلغاء التعديل</button></div>
+    </div>
+
+    <div class="panel">
+      <h3>أسئلة اللعبة <span class="tag" id="qCountTag">0</span></h3>
+      <div id="qList"></div>
+      <div class="rowB"><button class="lnk red" id="clearAll">حذف كل الأسئلة</button></div>
+    </div>
+  </div>
+  <div class="tfoot"><span id="countBadge"></span><button class="btn green" id="saveLesson">حفظ الدرس</button></div>
+</section>
+
+<!-- ============ MODALS ============ -->
+<style>
+.modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:14px;background:rgba(45,8,80,.6);overflow:auto}
+.card{width:min(460px,100%);background:#fff;border-radius:28px;border:5px solid #ffd0e6;padding:22px 20px;text-align:center;box-shadow:0 18px 40px rgba(40,0,80,.45);animation:cardIn .35s cubic-bezier(.3,1.4,.6,1)}
+@keyframes cardIn{from{transform:scale(.6);opacity:0}}
+.card h2{margin:4px 0 10px;font-size:28px;line-height:1.2}
+.qtag{display:inline-block;background:linear-gradient(#ff7ab2,#ff2d7a);color:#fff;font-weight:800;border-radius:99px;padding:3px 16px;font-size:15px}
+.qmeta{font-size:13px;color:#8a52c7;margin-top:4px}
+#qText{font-size:22px;margin:12px 0 14px;-webkit-user-select:text;user-select:text}
+.answers{display:flex;flex-direction:column;gap:10px}
+.ans{width:100%;min-height:54px;border:3px solid #e8d6ff;border-radius:18px;background:#fff;padding:10px 14px;font-weight:700;font-size:18px;text-align:start;display:flex;align-items:center;gap:10px;box-shadow:0 4px 0 #e8d6ff;transition:transform .1s,background .2s}
+.ans:active{transform:translateY(2px)}
+.ans .k{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#f3e8ff;font-weight:800}
+.ans.ok{background:#dcfbe0;border-color:#25b83d;box-shadow:0 4px 0 #25b83d}.ans.ok .k{background:#25b83d;color:#fff}
+.ans.bad{background:#ffe3ea;border-color:#ff2d55;box-shadow:0 4px 0 #ff2d55;animation:shake .35s}.ans.bad .k{background:#ff2d55;color:#fff}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.answers.done .ans{pointer-events:none}
+.qfb{margin-top:12px;border-radius:16px;padding:10px 12px;font-weight:700}
+.qfb.ok{background:#e6fbe9;color:#11692a}.qfb.bad{background:#fff3d6;color:#7a4a00}
+.reward{font-size:13px;color:#8a52c7;margin-top:10px}
+.cardBtns{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.bigStars{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:8px 0}
+.bigStars svg{width:70px;height:70px;fill:#e6dcf3;stroke:#fff;stroke-width:1.5;filter:drop-shadow(0 4px 0 rgba(90,20,150,.2))}
+.bigStars svg:nth-child(2){width:88px;height:88px}
+.bigStars svg.on{fill:#ffc81a;animation:starIn .5s cubic-bezier(.3,1.6,.6,1)}
+@keyframes starIn{from{transform:scale(0) rotate(-120deg)}}
+.stat{font-size:18px;margin:4px 0}.stat b{color:var(--pink);font-size:24px}
+#confetti{position:fixed;inset:0;z-index:45;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;font-weight:700;border-radius:16px;padding:10px 18px;max-width:calc(100% - 28px);text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.3);transition:opacity .25s,transform .25s}
+#toast.hide{opacity:0;transform:translate(-50%,20px);pointer-events:none}
+</style>
+<div class="modal" id="qModal" hidden role="dialog" aria-modal="true" aria-labelledby="qText">
+  <div class="card">
+    <span class="qtag">سؤال المعرفة</span>
+    <div class="qmeta" id="qMeta"></div>
+    <h2 id="qText" dir="auto"></h2>
+    <div class="answers" id="qAns"></div>
+    <div class="qfb" id="qFb" hidden></div>
+    <div class="cardBtns"><button class="btn green" id="qNext" hidden>متابعة اللعب</button></div>
+    <div class="reward" id="qReward">الإجابة الصحيحة: +500 نقطة و +3 حركات</div>
+  </div>
+</div>
+<div class="modal" id="winModal" hidden role="dialog" aria-modal="true">
+  <div class="card">
+    <h2 id="winTitle">أحسنت!</h2>
+    <div class="bigStars" id="winStars"></div>
+    <p class="stat">نقاطك <b id="winScore">0</b></p>
+    <p class="stat" id="winQs"></p>
+    <div class="cardBtns">
+      <button class="btn green" id="nextBtn">المستوى التالي</button>
+      <button class="btn blue" id="replayBtn">إعادة المستوى</button>
+      <button class="btn ghost" id="winHome">القائمة الرئيسية</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="loseModal" hidden role="dialog" aria-modal="true">
+  <div class="card">
+    <h2>انتهت الحركات!</h2>
+    <p class="stat">نقاطك <b id="loseScore">0</b></p>
+    <p class="stat" id="loseNeed"></p>
+    <p>لا بأس، المحاولة القادمة ستكون أحلى!</p>
+    <div class="cardBtns">
+      <button class="btn" id="retryBtn">حاول مجددًا</button>
+      <button class="btn ghost" id="loseHome">القائمة الرئيسية</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="pauseModal" hidden role="dialog" aria-modal="true">
+  <div class="card">
+    <h2>استراحة</h2>
+    <div class="cardBtns">
+      <button class="btn green" id="resumeBtn">متابعة</button>
+      <button class="btn blue" id="restartBtn">إعادة المستوى</button>
+      <button class="btn ghost" id="soundBtn2"></button>
+      <button class="btn ghost" id="pauseHome">القائمة الرئيسية</button>
+    </div>
+  </div>
+</div>
+<canvas id="confetti" hidden></canvas>
+<div id="toast" class="hide" role="status"></div>
+
+<script>
+{
+/* ---------------- helpers ---------------- */
+const N=8;
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=n=>Math.floor(Math.random()*n);
+const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const STAR='<path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/>';
+const starSvg=(on,vb='0 0 24 24')=>`<svg viewBox="${vb}" class="${on?'on':''}">${STAR}</svg>`;
+const qWord=n=>n===0?'لا أسئلة':n===1?'سؤال واحد':n===2?'سؤالان':n<=10?`${n} أسئلة`:`${n} سؤالًا`;
+let toastT;
+function toast(msg,ms=2600){const t=$('toast');t.textContent=msg;t.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hide'),ms)}
+
+/* ---------------- candy art ---------------- */
+const COL=[
+ {l:'#ffa3b4',b:'#ff2d55',d:'#a3001f'},
+ {l:'#a6dcff',b:'#1e8bff',d:'#083f9e'},
+ {l:'#bdf7a1',b:'#2fcf4a',d:'#127422'},
+ {l:'#fff7ad',b:'#ffcf1a',d:'#b97300'},
+ {l:'#e4b9ff',b:'#a743ff',d:'#55128f'},
+ {l:'#ffd59e',b:'#ff8a1a',d:'#b04500'}];
+const flower=(()=>{let s='<circle cx="50" cy="50" r="22"/>';for(let i=0;i<5;i++){const a=(-90+72*i)*Math.PI/180;s+=`<circle cx="${(50+24*Math.cos(a)).toFixed(1)}" cy="${(50+24*Math.sin(a)).toFixed(1)}" r="17"/>`}return s})();
+const SH=[
+ '<ellipse cx="50" cy="51" rx="42" ry="26" transform="rotate(-32 50 51)"/>',
+ '<path d="M50 7C59 22 84 45 84 63A34 34 0 0 1 16 63C16 45 41 22 50 7Z"/>',
+ '<rect x="14" y="14" width="72" height="72" rx="18"/>',
+ '<path d="M50 12 61 26 79 24 80 42 92 55 78 66 76 84 58 82 50 94 42 82 24 84 22 66 8 55 20 42 21 24 39 26Z" stroke-linejoin="round"/>',
+ '<circle cx="33" cy="37" r="21"/><circle cx="67" cy="37" r="21"/><circle cx="50" cy="66" r="22"/>',
+ flower];
+(function buildDefs(){
+ let d='';
+ COL.forEach((c,t)=>{
+  d+=`<radialGradient id="g${t}" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="${c.l}"/><stop offset=".55" stop-color="${c.b}"/><stop offset="1" stop-color="${c.d}"/></radialGradient><clipPath id="k${t}">${SH[t]}</clipPath>`;
+  const body=`<g fill="url(#g${t})" stroke="${c.d}" stroke-width="3">${SH[t]}</g><g clip-path="url(#k${t})"><ellipse cx="37" cy="29" rx="17" ry="8" fill="#fff" opacity=".65" transform="rotate(-25 37 29)"/><circle cx="66" cy="70" r="5" fill="#fff" opacity=".3"/></g>`;
+  const stripes=dir=>`<g clip-path="url(#k${t})" fill="#fff" opacity=".92">${[20,38,56,74].map(p=>dir==='h'?`<rect x="0" y="${p}" width="100" height="8"/>`:`<rect x="${p}" y="0" width="8" height="100"/>`).join('')}</g>`;
+  d+=`<symbol id="c${t}" viewBox="0 0 100 100">${body}</symbol>`;
+  d+=`<symbol id="s${t}h" viewBox="0 0 100 100">${body}${stripes('h')}</symbol>`;
+  d+=`<symbol id="s${t}v" viewBox="0 0 100 100">${body}${stripes('v')}</symbol>`;
+  d+=`<symbol id="w${t}" viewBox="0 0 100 100"><path d="M1 28 24 50 1 72Z M99 28 76 50 99 72Z" fill="${c.b}" stroke="${c.d}" stroke-width="3" stroke-linejoin="round"/>${body}<circle cx="50" cy="50" r="41" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="9 6"/></symbol>`;
+ });
+ const spr=[[30,30,20],[62,26,-30],[72,52,60],[40,64,10],[58,74,-50],[26,50,80],[48,42,-10],[70,38,30]];
+ d+=`<radialGradient id="gb" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#b8683a"/><stop offset=".6" stop-color="#6b2e10"/><stop offset="1" stop-color="#2e1004"/></radialGradient>`;
+ d+=`<symbol id="bomb" viewBox="0 0 100 100"><circle cx="50" cy="52" r="40" fill="url(#gb)" stroke="#250c02" stroke-width="3"/>${spr.map(([x,y,a],i)=>`<rect x="${x-6}" y="${y-2.5}" width="12" height="5" rx="2.5" fill="${COL[i%6].b}" transform="rotate(${a} ${x} ${y})"/>`).join('')}<ellipse cx="36" cy="30" rx="13" ry="6" fill="#fff" opacity=".45" transform="rotate(-25 36 30)"/></symbol>`;
+ $('defs').querySelector('defs').innerHTML=d;
+ $('logoCandies').innerHTML=[0,1,2,3,4,5].map(t=>`<svg viewBox="0 0 100 100"><use href="#c${t}"/></svg>`).join('');
+ $('cells').innerHTML=Array.from({length:64},(_,i)=>`<i class="${((i>>3)+i)%2?'d':''}"></i>`).join('');
+})();
+
+/* ---------------- sound ---------------- */
+let AC=null,muted=store.get('ck_mute',false);
+function initAudio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}
+function tone(f,d=.12,type='sine',v=.15,f2=null,delay=0){if(muted||!AC)return;try{const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
+const sfx={
+ swap:()=>tone(440,.09,'triangle',.08,660),
+ nope:()=>{tone(240,.1,'square',.04,190);tone(190,.12,'square',.04,150,.1)},
+ pop:ch=>{const b=520*Math.pow(1.12,Math.min(ch,8)-1);tone(b,.13,'triangle',.14,b*1.7);tone(b*1.5,.1,'sine',.07,b*2.2,.05)},
+ special:()=>{tone(260,.4,'sawtooth',.05,1500);tone(900,.3,'triangle',.06,300,.05)},
+ make:()=>[784,988,1175].forEach((f,i)=>tone(f,.12,'triangle',.09,null,i*.06)),
+ ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.12,null,i*.09)),
+ bad:()=>{tone(392,.2,'sine',.1,370);tone(330,.28,'sine',.1,300,.17)},
+ win:()=>[523,659,784,659,784,1047,1319].forEach((f,i)=>tone(f,.24,'triangle',.12,null,i*.12)),
+ lose:()=>[392,349,330,262].forEach((f,i)=>tone(f,.3,'sine',.1,null,i*.2)),
+ star:i=>tone(700+i*220,.25,'triangle',.12,1500+i*220)};
+function soundLabel(){const s=muted?'تشغيل الصوت':'كتم الصوت';$('soundBtn').textContent=s;$('soundBtn2').textContent=s}
+function toggleSound(){muted=!muted;store.set('ck_mute',muted);soundLabel();initAudio();sfx.swap()}
+
+/* ---------------- levels & state ---------------- */
+const LEVELS=[
+ {moves:20,target:6000,colors:5,qEvery:4},
+ {moves:20,target:7000,colors:6,qEvery:4},
+ {moves:18,target:9000,colors:6,qEvery:3}];
+const STAR_K=[1,1.4,1.8];
+let lesson=store.get('ck_lesson',{title:'',subject:'',grade:'',questions:[]});
+if(!Array.isArray(lesson.questions))lesson.questions=[];
+let starsSaved=store.get('ck_stars',[0,0,0]);
+let grid=[],cur=0,LV=LEVELS[0],nColors=5,moves=0,score=0,movesMade=0,busy=true,over=true,sel=null,qOrder=[],qAsked=0,qRight=0,hintT=null,uid=0;
+const layer=$('layer'),fx=$('fx'),board=$('board');
+const K=(r,c)=>r*N+c, RC=k=>[k/N|0,k%N];
+
+/* ---------------- candy objects ---------------- */
+function skin(cd){const u=cd.el.querySelector('use');u.setAttribute('href',cd.sp==='b'?'#bomb':cd.sp==='h'?`#s${cd.t}h`:cd.sp==='v'?`#s${cd.t}v`:cd.sp==='w'?`#w${cd.t}`:`#c${cd.t}`);cd.el.classList.toggle('special',!!cd.sp&&cd.sp!=='x')}
+function mk(t,sp=null){const el=document.createElement('div');el.className='cd';el.innerHTML='<div class="in"><svg viewBox="0 0 100 100"><use/></svg></div>';const cd={t:sp==='b'?-1:t,sp,el,id:++uid};skin(cd);layer.appendChild(el);return cd}
+function place(cd,r,c){cd.el.style.transform=`translate(${c*100}%,${r*100}%)`}
+const at=k=>grid[k/N|0][k%N];
+
+/* ---------------- matching ---------------- */
+function T(r,c){const x=grid[r]&&grid[r][c];return x&&x.t>=0&&x.sp!=='x'?x.t:-100-(r*N+c)}
+function findRuns(){
+ const out=[];
+ for(let r=0;r<N;r++){let c=0;while(c<N){const t=T(r,c);let e=c+1;while(e<N&&T(r,e)===t)e++;if(e-c>=3&&t>=0){const cells=[];for(let x=c;x<e;x++)cells.push(K(r,x));out.push({d:'h',t,cells})}c=e}}
+ for(let c=0;c<N;c++){let r=0;while(r<N){const t=T(r,c);let e=r+1;while(e<N&&T(e,c)===t)e++;if(e-r>=3&&t>=0){const cells=[];for(let y=r;y<e;y++)cells.push(K(y,c));out.push({d:'v',t,cells})}r=e}}
+ return out;
+}
+function groupRuns(rs){
+ const p=rs.map((_,i)=>i),f=i=>p[i]===i?i:(p[i]=f(p[i]));
+ const own=new Map(),cnt=new Map();
+ rs.forEach((run,i)=>run.cells.forEach(k=>{cnt.set(k,(cnt.get(k)||0)+1);if(own.has(k))p[f(i)]=f(own.get(k));else own.set(k,i)}));
+ const gs=new Map();
+ rs.forEach((run,i)=>{const g=f(i);if(!gs.has(g))gs.set(g,{runs:[],cells:new Set(),t:run.t});const G=gs.get(g);G.runs.push(run);run.cells.forEach(k=>G.cells.add(k))});
+ return [...gs.values()].map(g=>({...g,cross:[...g.cells].filter(k=>cnt.get(k)>1)}));
+}
+function spawnFor(g,pref){
+ const maxRun=g.runs.reduce((a,r)=>r.cells.length>a.cells.length?r:a);
+ const L=maxRun.cells.length,hasH=g.runs.some(r=>r.d==='h'),hasV=g.runs.some(r=>r.d==='v');
+ let type=null;
+ if(L>=5)type='b';else if(hasH&&hasV)type='w';else if(L===4)type=maxRun.d==='h'?'v':'h';
+ if(!type)return null;
+ let k=pref&&pref.find(x=>g.cells.has(x));
+ if(k==null)k=type==='w'&&g.cross.length?g.cross[0]:maxRun.cells[maxRun.cells.length>>1];
+ return {k,t:g.t,type};
+}
+function matchAt(r,c){const t=T(r,c);if(t<0)return false;let h=1,v=1;for(let x=c-1;x>=0&&T(r,x)===t;x--)h++;for(let x=c+1;x<N&&T(r,x)===t;x++)h++;if(h>=3)return true;for(let y=r-1;y>=0&&T(y,c)===t;y--)v++;for(let y=r+1;y<N&&T(y,c)===t;y++)v++;return v>=3}
+function findMove(){
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const [dr,dc] of [[0,1],[1,0]]){
+  const r2=r+dr,c2=c+dc;if(r2>=N||c2>=N)continue;const A=grid[r][c],B=grid[r2][c2];if(!A||!B)continue;
+  if(A.sp==='b'||B.sp==='b'||(A.sp&&B.sp))return [K(r,c),K(r2,c2)];
+  grid[r][c]=B;grid[r2][c2]=A;const ok=matchAt(r,c)||matchAt(r2,c2);grid[r][c]=A;grid[r2][c2]=B;
+  if(ok)return [K(r,c),K(r2,c2)];
+ }
+ return null;
+}
+
+/* ---------------- board setup ---------------- */
+function typesNoMatch(){const g=[];for(let r=0;r<N;r++){g[r]=[];for(let c=0;c<N;c++){let t;do{t=rnd(nColors)}while((c>=2&&g[r][c-1]===t&&g[r][c-2]===t)||(r>=2&&g[r-1][c]===t&&g[r-2][c]===t));g[r][c]=t}}return g}
+function newBoard(){
+ layer.innerHTML='';fx.innerHTML='';
+ let tg;for(let i=0;i<200;i++){tg=typesNoMatch();grid=tg.map(row=>row.map(t=>({t,sp:null})));if(findMove())break}
+ grid=tg.map((row,r)=>row.map((t,c)=>{const cd=mk(t);cd.el.classList.add('nofx');place(cd,r-N-1,c);return cd}));
+ layer.offsetWidth;
+ grid.forEach((row,r)=>row.forEach((cd,c)=>{cd.el.classList.remove('nofx');cd.el.style.transitionDelay=(c*35+(N-r)*15)+'ms';cd.el.style.transitionDuration='.55s';place(cd,r,c)}));
+ setTimeout(()=>grid.forEach(row=>row.forEach(cd=>{if(cd){cd.el.style.transitionDelay='';cd.el.style.transitionDuration=''}})),900);
+}
+async function reshuffle(){
+ banner('خلط الحلوى!');
+ const all=grid.flat();
+ for(let i=0;i<300;i++){shuffle(all);grid=Array.from({length:N},(_,r)=>all.slice(r*N,r*N+N));if(!findRuns().length&&findMove())break}
+ if(findRuns().length||!findMove()){newBoard();await sleep(900);return}
+ grid.forEach((row,r)=>row.forEach((cd,c)=>place(cd,r,c)));await sleep(450);
+}
+
+/* ---------------- effects ---------------- */
+const cellPct=k=>{const [r,c]=RC(k);return [(c+.5)*12.5,(r+.5)*12.5]};
+function addFx(cls,style,ms=700){const d=document.createElement('div');d.className=cls;Object.assign(d.style,style);fx.appendChild(d);setTimeout(()=>d.remove(),ms);return d}
+function showFx(e){
+ if(e[0]==='row')addFx('beam',{left:0,top:e[1]*12.5+'%',width:'100%',height:'12.5%'});
+ else if(e[0]==='col')addFx('beam v',{top:0,left:e[1]*12.5+'%',height:'100%',width:'12.5%'});
+ else if(e[0]==='ring'){const s=e[3]||3;addFx('ring',{left:(e[2]+.5-s/2)*12.5+'%',top:(e[1]+.5-s/2)*12.5+'%',width:s*12.5+'%',height:s*12.5+'%'})}
+ else if(e[0]==='flash')addFx('flash',{});
+}
+function particles(k,color,n){const [x,y]=cellPct(k);for(let i=0;i<n;i++){const a=Math.random()*6.28,d=20+Math.random()*30;addFx('pt',{left:x+'%',top:y+'%',background:color,'--dx':Math.cos(a)*d+'px','--dy':Math.sin(a)*d+'px'},600)}}
+function scorePop(x,y,txt){const d=addFx('sp',{left:x+'%',top:y+'%'},950);d.textContent=txt}
+function banner(txt){const d=addFx('banner',{},1150);d.textContent=txt}
+
+/* ---------------- core resolve ---------------- */
+function mostCommon(){const c=new Array(6).fill(0);grid.flat().forEach(x=>{if(x&&x.t>=0)c[x.t]++});return c.indexOf(Math.max(...c))}
+async function blast(keys,spawns,chain,extraFx=[]){
+ const set=new Set(keys),queue=[...keys],seen=new Set(),fxs=[...extraFx];
+ while(queue.length){
+  const k=queue.shift();if(seen.has(k))continue;seen.add(k);
+  const [r,c]=RC(k),cd=grid[r][c];if(!cd||!cd.sp||cd.sp==='x')continue;
+  const sp=cd.sp;cd.sp='x';let add=[];
+  if(sp==='h'){for(let x=0;x<N;x++)add.push(K(r,x));fxs.push(['row',r])}
+  else if(sp==='v'){for(let y=0;y<N;y++)add.push(K(y,c));fxs.push(['col',c])}
+  else if(sp==='w'){for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(y>=0&&x>=0&&y<N&&x<N)add.push(K(y,x));fxs.push(['ring',r,c,3])}
+  else if(sp==='b'){const t=mostCommon();for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y][x]&&grid[y][x].t===t)add.push(K(y,x));fxs.push(['flash'])}
+  add.forEach(a=>{set.add(a);queue.push(a)});
+ }
+ if(fxs.length){fxs.forEach(showFx);sfx.special();await sleep(180)}
+ let n=0,sx=0,sy=0;const many=set.size>24;
+ set.forEach(k=>{const [r,c]=RC(k),cd=grid[r][c];if(!cd)return;n++;const [x,y]=cellPct(k);sx+=x;sy+=y;
+  cd.el.classList.add('pop');const el=cd.el;setTimeout(()=>el.remove(),280);
+  if(!many||n%3===0)particles(k,cd.t>=0?COL[cd.t].b:'#8b4a20',many?3:5);grid[r][c]=null});
+ const pts=(n*60+fxs.length*120)*chain;
+ if(n){addScore(pts);scorePop(sx/n,sy/n,'+'+pts);sfx.pop(chain)}
+ await sleep(260);
+ if(spawns.length){spawns.forEach(s=>{const [r,c]=RC(s.k);if(grid[r][c]){grid[r][c].el.remove()}const cd=mk(s.t,s.type);place(cd,r,c);cd.el.classList.add('nofx','born');grid[r][c]=cd;layer.offsetWidth;cd.el.classList.remove('nofx')});sfx.make();await sleep(220)}
+}
+async function gravity(){
+ const fresh=[];
+ for(let c=0;c<N;c++){
+  let w=N-1;
+  for(let r=N-1;r>=0;r--){const cd=grid[r][c];if(cd){if(r!==w){grid[w][c]=cd;grid[r][c]=null;place(cd,w,c)}w--}}
+  const miss=w+1;
+  for(let r=w;r>=0;r--){const cd=mk(rnd(nColors));cd.el.classList.add('nofx');place(cd,r-miss,c);grid[r][c]=cd;fresh.push([cd,r,c])}
+ }
+ layer.offsetWidth;
+ fresh.forEach(([cd,r,c])=>{cd.el.classList.remove('nofx');place(cd,r,c)});
+ await sleep(340);
+}
+const PRAISE=['','','حلو!','رائع!','مذهل!','خارق!','أسطوري!'];
+async function resolve(pref){
+ let chain=0;
+ for(;;){
+  const rs=findRuns();if(!rs.length)break;
+  chain++;
+  if(chain>=2)banner(PRAISE[Math.min(chain,6)]);
+  const gs=groupRuns(rs),cells=[],spawns=[];
+  gs.forEach(g=>{g.cells.forEach(k=>cells.push(k));const s=spawnFor(g,pref);if(s)spawns.push(s)});
+  await blast(cells,spawns,chain);
+  await gravity();
+  pref=null;
+ }
+ if(!findMove())await reshuffle();
+}
+async function comboSwap(A,B,kA,kB){
+ const [r,c]=RC(kA);
+ if(A.sp==='b'&&B.sp==='b'){A.sp=B.sp='x';const all=[];for(let i=0;i<N*N;i++)all.push(i);await blast(all,[],2,[['flash'],['ring',r,c,8]]);return}
+ if(A.sp==='b'||B.sp==='b'){
+  const bomb=A.sp==='b'?A:B,o=bomb===A?B:A,kb=bomb===A?kA:kB,ko=bomb===A?kB:kA,t=o.t;bomb.sp='x';
+  const targets=[];for(let i=0;i<N*N;i++){const x=at(i);if(x&&x.t===t)targets.push(i)}
+  if(o.sp&&o.sp!=='x'){targets.forEach(i=>{const x=at(i);x.sp=o.sp==='w'?'w':(Math.random()<.5?'h':'v');skin(x);x.el.classList.add('glow')});sfx.make();await sleep(500)}
+  await blast([...targets,kb,ko],[],1,[['flash']]);return;
+ }
+ const hasW=A.sp==='w'||B.sp==='w',hasS=['h','v'].includes(A.sp)||['h','v'].includes(B.sp);
+ A.sp=B.sp='x';const keys=[kA,kB],ex=[];
+ if(hasW&&hasS){for(let d=-1;d<=1;d++){const rr=r+d,cc=c+d;if(rr>=0&&rr<N){for(let x=0;x<N;x++)keys.push(K(rr,x));ex.push(['row',rr])}if(cc>=0&&cc<N){for(let y=0;y<N;y++)keys.push(K(y,cc));ex.push(['col',cc])}}}
+ else if(hasW){for(let y=r-2;y<=r+2;y++)for(let x=c-2;x<=c+2;x++)if(y>=0&&x>=0&&y<N&&x<N)keys.push(K(y,x));ex.push(['ring',r,c,5])}
+ else{for(let x=0;x<N;x++)keys.push(K(r,x));for(let y=0;y<N;y++)keys.push(K(y,c));ex.push(['row',r],['col',c])}
+ await blast(keys,[],1,ex);
+}
+
+/* ---------------- turns ---------------- */
+async function trySwap(a,b){
+ if(busy||over)return;
+ const [ar,ac]=RC(a),[br,bc]=RC(b);
+ if(Math.abs(ar-br)+Math.abs(ac-bc)!==1)return;
+ busy=true;clearHint();deselect();
+ const A=grid[ar][ac],B=grid[br][bc];
+ grid[ar][ac]=B;grid[br][bc]=A;place(A,br,bc);place(B,ar,ac);sfx.swap();
+ await sleep(210);
+ if(A.sp==='b'||B.sp==='b'||(A.sp&&B.sp)){useMove();await comboSwap(A,B,b,a);await gravity();await resolve(null)}
+ else if(findRuns().length){useMove();await resolve([a,b])}
+ else{grid[ar][ac]=A;grid[br][bc]=B;place(A,ar,ac);place(B,br,bc);sfx.nope();await sleep(230);busy=false;armHint();return}
+ await afterTurn();
+}
+function useMove(){moves--;movesMade++;hud()}
+async function afterTurn(){
+ hud();
+ if(moves<=0){await sleep(450);return endLevel()}
+ if(lesson.questions.length&&movesMade%LV.qEvery===0){await sleep(250);await askQuestion()}
+ if(moves<=0){await sleep(300);return endLevel()}
+ busy=false;armHint();
+}
+function addScore(p){score+=p;hud()}
+function hud(){
+ $('moves').textContent=moves;$('score').textContent=score;$('target').textContent='الهدف '+LV.target;
+ $('movesPill').classList.toggle('low',moves<=5&&!over);
+ const max=LV.target*STAR_K[2];$('barFill').style.width=Math.min(100,score/max*100)+'%';
+ $('bar').querySelectorAll('svg').forEach((s,i)=>s.classList.toggle('on',score>=LV.target*STAR_K[i]));
+ $('lvTag').textContent='م '+(cur+1);
+ const qs=lesson.questions.length;
+ $('lessonInfo').textContent=qs?`${lesson.title||'درس بلا عنوان'} · سؤال كل ${LV.qEvery} حركات`:'لا أسئلة بعد — أضفها من إعدادات المعلّم';
+ const step=movesMade%LV.qEvery;
+ $('qDots').innerHTML=qs?Array.from({length:LV.qEvery},(_,i)=>`<i class="${i<step?'on':''}"></i>`).join(''):'';
+}
+function buildBar(){$('bar').insertAdjacentHTML('beforeend',STAR_K.map(k=>`<svg viewBox="0 0 24 24" style="left:${k/STAR_K[2]*100}%">${STAR}</svg>`).join('').replace(/left:100%/,'left:calc(100% - 4px)'))}
+
+/* ---------------- input ---------------- */
+let start=null;
+function cellAt(e){const r=layer.getBoundingClientRect();const c=Math.floor((e.clientX-r.left)/r.width*N),w=Math.floor((e.clientY-r.top)/r.height*N);return c>=0&&c<N&&w>=0&&w<N?K(w,c):null}
+function deselect(){if(sel!=null){const x=at(sel);x&&x.el.classList.remove('sel')}sel=null}
+function select(k){deselect();sel=k;at(k).el.classList.add('sel')}
+board.addEventListener('pointerdown',e=>{initAudio();if(busy||over)return;const k=cellAt(e);if(k==null)return;start={k,x:e.clientX,y:e.clientY};try{board.setPointerCapture(e.pointerId)}catch(_){}clearHint()});
+board.addEventListener('pointermove',e=>{if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y,th=layer.clientWidth/N*.35;if(Math.max(Math.abs(dx),Math.abs(dy))<th)return;const [r,c]=RC(start.k);let r2=r,c2=c;if(Math.abs(dx)>Math.abs(dy))c2+=dx>0?1:-1;else r2+=dy>0?1:-1;const k=start.k;start=null;if(r2>=0&&r2<N&&c2>=0&&c2<N)trySwap(k,K(r2,c2))});
+board.addEventListener('pointerup',()=>{if(!start)return;const k=start.k;start=null;if(sel!=null&&sel!==k){const [a,b]=RC(sel),[c,d]=RC(k);if(Math.abs(a-c)+Math.abs(b-d)===1){trySwap(sel,k);return}}if(sel===k)deselect();else select(k)});
+board.addEventListener('pointercancel',()=>{start=null});
+function clearHint(){clearTimeout(hintT);layer.querySelectorAll('.hint').forEach(x=>x.classList.remove('hint'))}
+function armHint(){clearHint();hintT=setTimeout(()=>{if(busy||over)return;const m=findMove();if(m)m.forEach(k=>at(k).el.classList.add('hint'));armHint()},6000)}
+
+/* ---------------- questions in game ---------------- */
+function nextQuestion(){const qs=lesson.questions;if(!qs.length)return null;if(!qOrder.length)qOrder=shuffle(qs.map((_,i)=>i));return qs[qOrder.pop()]}
+function askQuestion(){
+ const q=nextQuestion();if(!q)return Promise.resolve();
+ clearHint();
+ return new Promise(res=>{
+  const m=$('qModal');qAsked++;
+  $('qMeta').textContent=[lesson.subject,lesson.grade,lesson.title].filter(Boolean).join(' · ');
+  $('qText').textContent=q.q;
+  const order=shuffle([0,1,2]);
+  const box=$('qAns');box.className='answers';box.innerHTML='';
+  order.forEach((ci,i)=>{const b=document.createElement('button');b.className='ans';b.dir='auto';b.innerHTML=`<span class="k">${['أ','ب','ج'][i]}</span><span></span>`;b.lastChild.textContent=q.choices[ci];b.dataset.ci=ci;box.appendChild(b)});
+  const fb=$('qFb');fb.hidden=true;$('qNext').hidden=true;$('qReward').hidden=false;
+  box.onclick=e=>{
+   const b=e.target.closest('.ans');if(!b||box.classList.contains('done'))return;
+   box.classList.add('done');const ok=+b.dataset.ci===q.answer;
+   box.querySelectorAll('.ans').forEach(x=>{if(+x.dataset.ci===q.answer)x.classList.add('ok')});
+   $('qReward').hidden=true;fb.hidden=false;
+   if(ok){qRight++;fb.className='qfb ok';fb.textContent='إجابة صحيحة! ربحت 500 نقطة و 3 حركات إضافية';sfx.ok();moves+=3;addScore(500);banner('+3 حركات')}
+   else{b.classList.add('bad');fb.className='qfb bad';fb.textContent='محاولة جميلة! الإجابة الصحيحة: «'+q.choices[q.answer]+'».'+(q.explanation?' '+q.explanation:'')+' تابع اللعب، وستأتيك فرصة أخرى.';sfx.bad()}
+   $('qNext').hidden=false;$('qNext').focus();
+  };
+  $('qNext').onclick=()=>{m.hidden=true;hud();res()};
+  m.hidden=false;
+ });
+}
+
+/* ---------------- level flow ---------------- */
+async function startLevel(i){
+ cur=i;LV=LEVELS[i];nColors=LV.colors;moves=LV.moves;score=0;movesMade=0;qAsked=0;qRight=0;qOrder=[];over=false;busy=true;sel=null;
+ ['home','teacher','winModal','loseModal','pauseModal','qModal'].forEach(id=>$(id).hidden=true);
+ stopConfetti();newBoard();hud();
+ await sleep(650);banner('المستوى '+(i+1));
+ await sleep(500);busy=false;armHint();
+}
+function endLevel(){
+ over=true;busy=true;clearHint();hud();
+ if(score>=LV.target){
+  const st=score>=LV.target*STAR_K[2]?3:score>=LV.target*STAR_K[1]?2:1;
+  starsSaved[cur]=Math.max(starsSaved[cur]||0,st);store.set('ck_stars',starsSaved);
+  $('winTitle').textContent=cur===LEVELS.length-1?'أنهيت كل المستويات!':'أحسنت! نجحت في المستوى '+(cur+1);
+  $('winScore').textContent=score;
+  $('winQs').textContent=qAsked?`أجبت عن ${qRight} من ${qAsked} صحيحًا`:'';
+  $('nextBtn').textContent=cur===LEVELS.length-1?'العب من البداية':'المستوى التالي';
+  const ws=$('winStars');ws.innerHTML=[0,1,2].map(()=>starSvg(false)).join('');
+  $('winModal').hidden=false;sfx.win();confetti();
+  [...ws.children].forEach((s,i)=>{if(i<st)setTimeout(()=>{s.classList.add('on');sfx.star(i)},450+i*380)});
+ }else{
+  $('loseScore').textContent=score;$('loseNeed').textContent=`كنت تحتاج ${LV.target} نقطة`;$('loseModal').hidden=false;sfx.lose();
+ }
+}
+function goHome(){over=true;busy=true;clearHint();stopConfetti();['winModal','loseModal','pauseModal','qModal','teacher'].forEach(id=>$(id).hidden=true);renderHome();$('home').hidden=false}
+function nextUnplayed(){for(let i=0;i<LEVELS.length;i++)if(!starsSaved[i])return i;return 0}
+function unlocked(i){return i===0||starsSaved[i-1]>0}
+function renderHome(){
+ const L=lesson,n=L.questions.length,info=[L.subject,L.grade].filter(Boolean).join(' · ');
+ const card=$('homeLesson');card.innerHTML='';
+ const add=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;card.appendChild(e)};
+ if(n){add('b',L.title||'درس بلا عنوان');if(info)add('span',info);add('span',qWord(n)+' في اللعبة');if(n<10)add('span','يُفضَّل إضافة 10 أسئلة على الأقل','warn')}
+ else{add('b','لم تُضف أسئلة الدرس بعد');add('span','افتح إعدادات المعلّم لكتابة الأسئلة أو توليدها من صورة الدرس، أو العب الآن دون أسئلة.')}
+ const nu=nextUnplayed();
+ $('map').innerHTML=LEVELS.map((_,i)=>(i?'<i class="path"></i>':'')+`<button class="node ${unlocked(i)?'':'locked'} ${i===nu?'cur':''}" data-i="${i}" aria-label="المستوى ${i+1}"><span class="n">${i+1}</span><span class="st">${[0,1,2].map(s=>starSvg(s<(starsSaved[i]||0))).join('')}</span></button>`).join('');
+}
+$('map').addEventListener('click',e=>{const b=e.target.closest('.node');if(b){initAudio();startLevel(+b.dataset.i)}});
+$('playBtn').onclick=()=>{initAudio();startLevel(nextUnplayed())};
+$('teacherBtn').onclick=openTeacher;
+$('soundBtn').onclick=toggleSound;$('soundBtn2').onclick=toggleSound;
+$('menuBtn').onclick=()=>{if(over)return goHome();clearHint();$('pauseModal').hidden=false};
+$('resumeBtn').onclick=()=>{$('pauseModal').hidden=true;if(!busy)armHint()};
+$('restartBtn').onclick=()=>startLevel(cur);
+$('pauseHome').onclick=goHome;
+$('nextBtn').onclick=()=>startLevel(cur===LEVELS.length-1?0:cur+1);
+$('replayBtn').onclick=()=>startLevel(cur);
+$('retryBtn').onclick=()=>startLevel(cur);
+$('winHome').onclick=goHome;$('loseHome').onclick=goHome;
+
+/* ---------------- confetti ---------------- */
+let confRAF=0;
+function confetti(){
+ const cv=$('confetti'),x=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);cv.hidden=false;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;
+ const cols=COL.map(c=>c.b).concat('#fff','#ffe14d');
+ const P=Array.from({length:170},()=>({x:Math.random()*cv.width,y:-Math.random()*cv.height*.6,vx:(Math.random()-.5)*3*dpr,vy:(2+Math.random()*4)*dpr,s:(5+Math.random()*7)*dpr,a:Math.random()*6,va:(Math.random()-.5)*.3,c:cols[rnd(cols.length)]}));
+ const t0=performance.now();cancelAnimationFrame(confRAF);
+ const f=t=>{x.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.03*dpr;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(t-t0<4500)confRAF=requestAnimationFrame(f);else stopConfetti()};
+ confRAF=requestAnimationFrame(f);
+}
+function stopConfetti(){cancelAnimationFrame(confRAF);$('confetti').hidden=true}
+
+/* ================= TEACHER SETTINGS ================= */
+let editing=null,reviewItems=[];
+const newId=()=>'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function persist(){store.set('ck_lesson',lesson)}
+function openTeacher(){
+ $('lTitle').value=lesson.title||'';$('lSubject').value=lesson.subject||'';$('lGrade').value=lesson.grade||'';
+ resetForm();renderQList();refreshPrompt();$('home').hidden=true;$('teacher').hidden=false;
+}
+$('tClose').onclick=goHome;
+[['lTitle','title'],['lSubject','subject'],['lGrade','grade']].forEach(([id,f])=>$(id).addEventListener('input',e=>{lesson[f]=e.target.value.trim();persist();refreshPrompt()}));
+function countUI(){
+ const n=lesson.questions.length,b=$('countBadge');
+ b.textContent=n>=10?`${qWord(n)} ✓`:`${qWord(n)} — الحد الأدنى 10`;b.classList.toggle('low',n<10);$('qCountTag').textContent=n;
+}
+function renderQList(){
+ const box=$('qList');box.innerHTML='';
+ if(!lesson.questions.length){box.innerHTML='<div class="empty">لا توجد أسئلة بعد. أضفها يدويًا أو ولّدها من صورة الدرس.</div>'}
+ lesson.questions.forEach((q,i)=>{
+  const d=document.createElement('div');d.className='qi';
+  d.innerHTML=`<div class="qh"></div><ol></ol><div class="qa"><span class="small"></span><span><button class="lnk" data-edit="${i}">تعديل</button><button class="lnk red" data-del="${i}">حذف</button></span></div>`;
+  d.querySelector('.qh').textContent=(i+1)+'. '+q.q;d.querySelector('.qh').dir='auto';
+  const ol=d.querySelector('ol');q.choices.forEach((c,j)=>{const li=document.createElement('li');li.textContent=c;li.dir='auto';if(j===q.answer)li.className='c';ol.appendChild(li)});
+  d.querySelector('.small').textContent=q.explanation?'الشرح: '+q.explanation:'';
+  box.appendChild(d);
+ });
+ countUI();
+}
+$('qList').addEventListener('click',e=>{
+ const ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-del]');
+ if(ed){const q=lesson.questions[+ed.dataset.edit];editing=q.id;$('fQ').value=q.q;q.choices.forEach((c,j)=>$('fC'+j).value=c);document.querySelector(`input[name=fCorrect][value="${q.answer}"]`).checked=true;$('fExp').value=q.explanation||'';$('formTitle').textContent='تعديل السؤال '+(+ed.dataset.edit+1);$('fSave').textContent='حفظ التعديل';$('fCancel').hidden=false;$('formPanel').scrollIntoView({behavior:'smooth',block:'start'});$('fQ').focus()}
+ if(del){if(del.dataset.armed){lesson.questions.splice(+del.dataset.del,1);persist();renderQList();toast('حُذف السؤال')}else{del.dataset.armed=1;del.textContent='اضغط للتأكيد';setTimeout(()=>{if(del.isConnected){delete del.dataset.armed;del.textContent='حذف'}},3000)}}
+});
+$('fChoices').innerHTML=[0,1,2].map(j=>`<label class="ch"><input type="radio" name="fCorrect" value="${j}" aria-label="الخيار ${j+1} هو الصحيح"><input class="f" id="fC${j}" type="text" dir="auto" maxlength="120" placeholder="الخيار ${['الأول','الثاني','الثالث'][j]}" style="flex:1;border:2px solid #e3d0f7;border-radius:12px;padding:9px 11px"></label>`).join('');
+function resetForm(){editing=null;$('fQ').value='';[0,1,2].forEach(j=>$('fC'+j).value='');document.querySelectorAll('input[name=fCorrect]').forEach(r=>r.checked=false);$('fExp').value='';$('formTitle').textContent='إضافة سؤال يدويًا';$('fSave').textContent='إضافة السؤال';$('fCancel').hidden=true}
+$('fCancel').onclick=resetForm;
+$('fSave').onclick=()=>{
+ const q=$('fQ').value.trim(),ch=[0,1,2].map(j=>$('fC'+j).value.trim()),r=document.querySelector('input[name=fCorrect]:checked');
+ if(!q)return toast('اكتب نص السؤال');
+ if(ch.some(c=>!c))return toast('اكتب الخيارات الثلاثة');
+ if(new Set(ch).size<3)return toast('يجب أن تكون الخيارات مختلفة');
+ if(!r)return toast('اختر الإجابة الصحيحة بالضغط على الدائرة');
+ const obj={id:editing||newId(),q,choices:ch,answer:+r.value,explanation:$('fExp').value.trim()};
+ if(editing){const i=lesson.questions.findIndex(x=>x.id===editing);if(i>=0)lesson.questions[i]=obj;toast('حُفظ التعديل')}else{lesson.questions.push(obj);toast('أُضيف السؤال')}
+ persist();resetForm();renderQList();
+};
+$('clearAll').onclick=e=>{const b=e.currentTarget;if(!lesson.questions.length)return;if(b.dataset.armed){lesson.questions=[];persist();renderQList();delete b.dataset.armed;b.textContent='حذف كل الأسئلة';toast('حُذفت كل الأسئلة')}else{b.dataset.armed=1;b.textContent='اضغط مرة أخرى لحذف الكل';setTimeout(()=>{delete b.dataset.armed;b.textContent='حذف كل الأسئلة'},3000)}};
+$('saveLesson').onclick=()=>{
+ lesson.title=$('lTitle').value.trim();lesson.subject=$('lSubject').value.trim();lesson.grade=$('lGrade').value.trim();
+ const n=lesson.questions.length;
+ if(n<10){persist();return toast(`أضف 10 أسئلة على الأقل لحفظ الدرس (لديك ${n})`,3200)}
+ if(!lesson.title){toast('اكتب عنوان الدرس قبل الحفظ');$('lTitle').focus();return}
+ persist();qOrder=[];toast('تم حفظ الدرس ✓ الأسئلة جاهزة في اللعبة');
+};
+
+/* ---------------- AI generation ---------------- */
+let sampleFn=null,aiReady=null,aiImgs=[],aiCtrl=null;
+function setAIState(kind){
+ const s=$('aiState');
+ if(kind==='ok'){s.className='state ok';s.textContent='التوليد الذكي متاح: يُرسَل محتوى الصورة إلى Claude لقراءته وكتابة الأسئلة منه فقط.';$('aiGo').disabled=false}
+ else if(kind==='no'){s.className='state no';s.textContent='التوليد التلقائي غير متاح في هذه النسخة (يعمل فقط عند فتح اللعبة من رابطها على Claude، ويحتاج موافقتك أول مرة). لم تُكتب أي أسئلة تلقائيًا. استخدم الطريقة البديلة أدناه بأي مساعد ذكاء اصطناعي، أو اكتب الأسئلة يدويًا.';$('aiGo').disabled=true;$('aiAlt').open=true}
+}
+$('aiGo').disabled=true;
+(async()=>{
+ const fail=setTimeout(()=>{if(aiReady===null){aiReady=false;setAIState('no')}},9000);
+ try{
+  if(!window.claude||typeof window.claude.use!=='function')throw 0;
+  const s=await window.claude.use('sample');if(!s)throw 0;
+  const lim=await s.limits().catch(()=>null);if(lim&&lim.images===false)throw 0;
+  sampleFn=s;aiReady=true;clearTimeout(fail);setAIState('ok');
+ }catch(e){clearTimeout(fail);if(!sampleFn){aiReady=false;setAIState('no')}}
+})();
+$('aiFile').addEventListener('change',e=>{
+ const files=[...e.target.files].filter(f=>/^image\//.test(f.type));
+ if(!files.length&&e.target.files.length)toast('اختر ملف صورة');
+ for(const f of files){if(aiImgs.length>=4){toast('الحد الأقصى 4 صور');break}aiImgs.push({file:f,url:URL.createObjectURL(f)})}
+ e.target.value='';renderThumbs();
+});
+function renderThumbs(){$('thumbs').innerHTML=aiImgs.map((im,i)=>`<div class="th"><img src="${im.url}" alt="صورة الدرس ${i+1}"><button data-rm="${i}" aria-label="إزالة الصورة">×</button></div>`).join('')}
+$('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){URL.revokeObjectURL(aiImgs[+b.dataset.rm].url);aiImgs.splice(+b.dataset.rm,1);renderThumbs()}});
+async function toJpeg(file){
+ try{const url=URL.createObjectURL(file);const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  const s=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+  return await new Promise(r=>cv.toBlob(b=>r(b||file),'image/jpeg',.9));
+ }catch(e){return file}
+}
+function buildPrompt(forOther){
+ const lang=$('aiLang').value;
+ const langRule=lang==='auto'?'Write the questions and choices in the same language as the lesson text in the image(s).':`Write the questions and choices in ${lang}, even if the lesson is in another language (translate faithfully; do not add content).`;
+ const ctx=[lesson.subject&&`subject: ${lesson.subject}`,lesson.grade&&`grade: ${lesson.grade}`,lesson.title&&`lesson title: ${lesson.title}`].filter(Boolean).join('; ');
+ return `You are an assessment writer helping a school teacher. ${forOther?'I have attached image(s)':'The attached image(s)'} show the pages of ONE lesson.
+Task: write exactly 10 multiple-choice questions that check students' understanding of THIS lesson.
+
+Strict rules:
+1. Use ONLY information that is visible in the image(s). Do not add facts, numbers, dates, names, definitions or examples that are not in the lesson. If the lesson does not contain enough content for 10 different questions, write fewer questions rather than inventing anything.
+2. Every question has exactly 3 answer choices. Exactly ONE choice is correct according to the lesson. The 2 wrong choices must be plausible but clearly wrong according to the lesson. Do not use "all of the above" or "none of the above".
+3. ${langRule}
+4. Keep wording short, clear and suitable for students${ctx?` (teacher context, NOT a source of facts: ${ctx})`:''}.
+5. For each question add "evidence": the short phrase copied from the lesson that proves the correct answer (max 20 words), and "explanation": one friendly sentence for a student who answered wrong, based only on the lesson.
+6. If the image is unreadable or does not contain lesson content, return {"error":"short reason","questions":[]}.
+
+Return ONLY valid JSON, no markdown, in this exact shape:
+{"lessonTitle":"title as written in the lesson, or empty","subject":"","questions":[{"q":"question","choices":["choice","choice","choice"],"answer":0,"explanation":"...","evidence":"..."}]}
+"answer" is the index (0, 1 or 2) of the correct choice.`;
+}
+function refreshPrompt(){$('aiPrompt').value=buildPrompt(true)}
+$('aiLang').addEventListener('change',refreshPrompt);
+function parseQs(text){
+ let s=String(text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');
+ let obj=null;
+ const a=s.indexOf('{'),b=s.lastIndexOf('}');
+ try{obj=JSON.parse(s.slice(a,b+1))}catch(e){obj=null}
+ if(!obj||(!Array.isArray(obj.questions)&&!obj.error)){const a2=s.indexOf('['),b2=s.lastIndexOf(']');try{const arr=JSON.parse(s.slice(a2,b2+1));obj={questions:arr}}catch(e){if(!obj)return {err:'تعذّرت قراءة الرد. تأكد من نسخه كاملًا (بصيغة JSON).'}}}
+ const out=[];
+ (obj.questions||[]).forEach(x=>{
+  if(!x||typeof x!=='object')return;
+  const q=String(x.q||x.question||'').trim();
+  const ch=(x.choices||x.options||[]).map(c=>String(c??'').trim());
+  let ans=x.answer;
+  if(typeof ans==='string'&&!/^\d$/.test(ans.trim()))ans=ch.indexOf(ans.trim());else ans=parseInt(ans,10);
+  if(!q||ch.length!==3||ch.some(c=>!c)||new Set(ch).size<3||!(ans>=0&&ans<=2))return;
+  const order=shuffle([0,1,2]);
+  out.push({q,choices:order.map(i=>ch[i]),answer:order.indexOf(ans),explanation:String(x.explanation||'').trim().slice(0,200),evidence:String(x.evidence||'').trim().slice(0,240),keep:true});
+ });
+ return {qs:out.slice(0,10),error:obj.error?String(obj.error):'',title:String(obj.lessonTitle||'').trim(),subject:String(obj.subject||'').trim()};
+}
+function aiStatus(html,err){const s=$('aiStatus');s.className=err?'err':'';s.innerHTML=html}
+function useResult(r,source){
+ if(r.err){aiStatus(esc(r.err),true);return}
+ if(!r.qs.length){aiStatus(esc(r.error?'لم تُكتب أسئلة: '+r.error:'لم يُعثر على أسئلة صالحة (3 خيارات وإجابة صحيحة واحدة).'),true);return}
+ if(r.title&&!lesson.title){lesson.title=r.title;$('lTitle').value=r.title;persist()}
+ if(r.subject&&!lesson.subject){lesson.subject=r.subject;$('lSubject').value=r.subject;persist()}
+ reviewItems=r.qs;renderReview();
+ aiStatus(r.qs.length<10?`جاهز للمراجعة: ${qWord(r.qs.length)} فقط، لأن محتوى ${source} لا يكفي لأكثر دون اختراع معلومات.`:`جاهز للمراجعة: ${qWord(r.qs.length)}. راجعها ثم أضفها إلى اللعبة.`);
+ $('reviewPanel').hidden=false;$('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('aiGo').onclick=async()=>{
+ if(!sampleFn)return;
+ if(!aiImgs.length)return toast('ارفع صورة الدرس أولًا');
+ $('aiGo').disabled=true;$('aiStop').hidden=false;aiStatus('<span class="spin"></span>جارٍ تجهيز الصور…');
+ aiCtrl=new AbortController();
+ try{
+  const blobs=await Promise.all(aiImgs.map(i=>toJpeg(i.file)));
+  aiStatus('<span class="spin"></span>يقرأ Claude الدرس ويكتب الأسئلة…');
+  const res=await sampleFn(buildPrompt(false),{images:blobs,signal:aiCtrl.signal,modelTier:'default',onText:({text})=>{const n=(String(text).match(/"q"\s*:/g)||[]).length;aiStatus(`<span class="spin"></span>يكتب الأسئلة… ${n?`(${n} من 10)`:''}`)}});
+  useResult(parseQs(res&&res.text),'الصورة');
+ }catch(e){
+  if(e&&e.name==='AbortError'||aiCtrl.signal.aborted)aiStatus('أُوقف التوليد.',true);
+  else if(e&&e.code==='not_granted'){aiStatus('لم يُسمح بالوصول إلى Claude من هذه الصفحة. استخدم الطريقة البديلة أدناه.',true);sampleFn=null;setAIState('no')}
+  else if(e&&e.code==='rate_limited')aiStatus('تم الوصول إلى حد الاستخدام مؤقتًا. انتظر قليلًا ثم أعد المحاولة.',true);
+  else aiStatus('تعذّر التوليد: '+esc(e&&e.message||'خطأ غير معروف')+'. حاول مرة أخرى بصورة أوضح.',true);
+ }finally{$('aiGo').disabled=!sampleFn;$('aiStop').hidden=true;aiCtrl=null}
+};
+$('aiStop').onclick=()=>aiCtrl&&aiCtrl.abort();
+$('copyPrompt').onclick=async()=>{refreshPrompt();try{await navigator.clipboard.writeText($('aiPrompt').value);toast('نُسخ الطلب')}catch(e){const t=$('aiPrompt');t.focus();t.select();toast('حدّد النص وانسخه يدويًا')}};
+$('importBtn').onclick=()=>{const t=$('aiPaste').value.trim();if(!t)return toast('الصق رد المساعد أولًا');useResult(parseQs(t),'الرد')};
+function renderReview(){
+ const box=$('reviewList');
+ box.innerHTML=reviewItems.map((q,i)=>`<div class="rv ${q.keep?'':'off'}" data-i="${i}">
+  <div class="rvTop"><label class="ch" style="margin:0"><input type="checkbox" data-f="keep" ${q.keep?'checked':''}><b>السؤال ${i+1}</b></label><button class="lnk red" data-rdel="${i}">حذف</button></div>
+  <textarea data-f="q" dir="auto" rows="2" aria-label="نص السؤال">${esc(q.q)}</textarea>
+  ${q.choices.map((c,j)=>`<label class="ch"><input type="radio" name="rv${i}" data-f="ans" value="${j}" ${j===q.answer?'checked':''} aria-label="الإجابة الصحيحة"><input type="text" data-f="c" data-j="${j}" dir="auto" value="${esc(c)}" aria-label="الخيار ${j+1}"></label>`).join('')}
+  <label class="ch"><input type="text" data-f="exp" dir="auto" value="${esc(q.explanation)}" placeholder="شرح يظهر عند الخطأ (اختياري)"></label>
+  ${q.evidence?`<p class="ev" dir="auto">من الدرس: «${esc(q.evidence)}»</p>`:''}
+ </div>`).join('');
+ const k=reviewItems.filter(x=>x.keep).length;$('rvCount').textContent=qWord(reviewItems.length);$('addAll').textContent=`إضافة الأسئلة إلى اللعبة (${k})`;
+}
+$('reviewList').addEventListener('input',e=>{
+ const card=e.target.closest('.rv');if(!card)return;const q=reviewItems[+card.dataset.i],f=e.target.dataset.f;
+ if(f==='q')q.q=e.target.value;else if(f==='c')q.choices[+e.target.dataset.j]=e.target.value;else if(f==='exp')q.explanation=e.target.value;
+ else if(f==='ans')q.answer=+e.target.value;else if(f==='keep'){q.keep=e.target.checked;card.classList.toggle('off',!q.keep);$('addAll').textContent=`إضافة الأسئلة إلى اللعبة (${reviewItems.filter(x=>x.keep).length})`}
+});
+$('reviewList').addEventListener('change',e=>{const card=e.target.closest('.rv');if(!card)return;const q=reviewItems[+card.dataset.i];if(e.target.dataset.f==='ans')q.answer=+e.target.value;if(e.target.dataset.f==='keep'){q.keep=e.target.checked;card.classList.toggle('off',!q.keep);$('addAll').textContent=`إضافة الأسئلة إلى اللعبة (${reviewItems.filter(x=>x.keep).length})`}});
+$('reviewList').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(b){reviewItems.splice(+b.dataset.rdel,1);renderReview();if(!reviewItems.length)$('reviewPanel').hidden=true}});
+$('discard').onclick=()=>{reviewItems=[];$('reviewPanel').hidden=true;aiStatus('')};
+$('addAll').onclick=()=>{
+ const keep=reviewItems.filter(x=>x.keep);
+ if(!keep.length)return toast('لم يُحدَّد أي سؤال');
+ const bad=keep.findIndex(x=>{const ch=x.choices.map(c=>c.trim());return !x.q.trim()||ch.some(c=>!c)||new Set(ch).size<3});
+ if(bad>=0)return toast(`أكمل السؤال ${reviewItems.indexOf(keep[bad])+1}: نص وثلاثة خيارات مختلفة`,3200);
+ keep.forEach(x=>lesson.questions.push({id:newId(),q:x.q.trim(),choices:x.choices.map(c=>c.trim()),answer:x.answer,explanation:x.explanation.trim()}));
+ persist();qOrder=[];reviewItems=[];$('reviewPanel').hidden=true;renderQList();
+ const n=lesson.questions.length;aiStatus('');
+ toast(`أُضيفت ${qWord(keep.length)} إلى اللعبة · المجموع ${n}${n<10?' (الحد الأدنى 10)':''}`,3200);
+};
+
+/* ---------------- boot ---------------- */
+buildBar();soundLabel();renderHome();
+window.__ck={get grid(){return grid},findMove,trySwap,findRuns,state:()=>({moves,score,movesMade,busy,over,cur,qAsked,qRight}),startLevel,setScore:v=>{score=v;hud()},setMoves:v=>{moves=v;hud()}};
+}
+</script>
+</body>
+</html>
