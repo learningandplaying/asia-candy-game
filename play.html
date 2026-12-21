@@ -2224,7 +2224,7 @@ $('mkLink').onclick=async()=>{
  const wa=waDigits(lesson.wa);
  if(lesson.wa&&(wa.length<8||String(lesson.wa).trim().startsWith('0')&&!String(lesson.wa).trim().startsWith('00')))return toast('اكتب رقم واتساب مع رمز الدولة، مثل +961 70 123 456',3500);
  const data={t:lesson.title||'',s:lesson.subject||'',g:lesson.grade||'',w:wa,q:lesson.questions.map(x=>[x.q,x.choices,x.answer,x.explanation||''])};
- const url=location.href.split('#')[0].split('?')[0]+'#'+await packLesson(data);
+ const here=location.href.split('#')[0].split('?')[0],url=(/^https?:/.test(here)&&/(github\.io|netlify\.app)$/.test(location.hostname)?here:'https://learningandplaying.github.io/asia-candy-game/play.html')+'#'+await packLesson(data);
  $('shareUrl').value=url;
  $('waShare').href='https://wa.me/?text='+encodeURIComponent('العب «حلوى المعرفة» وأجب عن أسئلة درس'+(lesson.title?' «'+lesson.title+'»':'')+':\n'+url);
  const img=qrPng(url,600);
