@@ -234,6 +234,17 @@ details ol{padding-inline-start:20px;margin:8px 0}
       </div>
     </div>
 
+    <div class="panel" id="sharePanel">
+      <h3>إرسال الدرس للطلاب</h3>
+      <p>أنشئ رابطًا فيه أسئلة هذا الدرس وأرسله للطلاب على واتساب أو أي منصة. يفتح الطالب الرابط فيجد الأسئلة جاهزة، من أي جهاز.</p>
+      <div class="rowB"><button class="btn blue" id="mkLink">إنشاء رابط الطلاب</button></div>
+      <div id="linkBox" hidden style="margin-top:12px">
+        <label class="f">رابط الطلاب<input id="shareUrl" type="text" readonly dir="ltr"></label>
+        <div class="rowB"><button class="btn green" id="copyLink">نسخ الرابط</button><a class="btn" id="waShare" target="_blank" rel="noopener" style="text-decoration:none;background:linear-gradient(#5ee88a,#1fae55);box-shadow:0 5px 0 #138a40">إرسال عبر واتساب</a></div>
+        <p class="small" style="margin-top:8px">إذا عدّلت الأسئلة لاحقًا، أنشئ رابطًا جديدًا وأرسله، فالرابط القديم يبقى على الأسئلة القديمة.</p>
+      </div>
+    </div>
+
     <div class="panel ai">
       <h3>توليد الأسئلة من صورة الدرس <span class="tag">ذكاء اصطناعي</span></h3>
       <p>ارفع صورة صفحة الدرس (أو حتى 4 صفحات)، فتُكتب 10 أسئلة اختيار من متعدد من محتوى الصورة فقط، ثم تراجعها قبل إضافتها.</p>
@@ -698,7 +709,7 @@ function renderHome(){
  const L=lesson,n=L.questions.length,info=[L.subject,L.grade].filter(Boolean).join(' · ');
  const card=$('homeLesson');card.innerHTML='';
  const add=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;card.appendChild(e)};
- if(n){add('b',L.title||'درس بلا عنوان');if(info)add('span',info);add('span',qWord(n)+' في اللعبة');if(n<10)add('span','يُفضَّل إضافة 10 أسئلة على الأقل','warn')}
+ if(n){if(shared)add('span','درس أرسله لك معلمك','warn');add('b',L.title||'درس بلا عنوان');if(info)add('span',info);add('span',qWord(n)+' في اللعبة');if(n<10)add('span','يُفضَّل إضافة 10 أسئلة على الأقل','warn')}
  else{add('b','لم تُضف أسئلة الدرس بعد');add('span','افتح إعدادات المعلّم لكتابة الأسئلة أو توليدها من صورة الدرس، أو العب الآن دون أسئلة.')}
  const nu=nextUnplayed();
  $('map').innerHTML=LEVELS.map((_,i)=>(i?'<i class="path"></i>':'')+`<button class="node ${unlocked(i)?'':'locked'} ${i===nu?'cur':''}" data-i="${i}" aria-label="المستوى ${i+1}"><span class="n">${i+1}</span><span class="st">${[0,1,2].map(s=>starSvg(s<(starsSaved[i]||0))).join('')}</span></button>`).join('');
@@ -913,6 +924,29 @@ $('addAll').onclick=()=>{
  const n=lesson.questions.length;aiStatus('');
  toast(`أُضيفت ${qWord(keep.length)} إلى اللعبة · المجموع ${n}${n<10?' (الحد الأدنى 10)':''}`,3200);
 };
+
+/* ---------------- student link ---------------- */
+const b64e=str=>{const by=new TextEncoder().encode(str);let bin='';for(let i=0;i<by.length;i+=8192)bin+=String.fromCharCode.apply(null,by.subarray(i,i+8192));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const bin=atob(t);return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))};
+$('mkLink').onclick=()=>{
+ const n=lesson.questions.length;if(!n)return toast('أضف أسئلة الدرس أولًا');
+ const data={t:lesson.title||'',s:lesson.subject||'',g:lesson.grade||'',q:lesson.questions.map(x=>[x.q,x.choices,x.answer,x.explanation||''])};
+ const url=location.href.split('#')[0].split('?')[0]+'#L='+b64e(JSON.stringify(data));
+ $('shareUrl').value=url;
+ $('waShare').href='https://wa.me/?text='+encodeURIComponent('العب «حلوى المعرفة» وأجب عن أسئلة درس'+(lesson.title?' «'+lesson.title+'»':'')+':\n'+url);
+ $('linkBox').hidden=false;
+ toast(n<10?`أُنشئ الرابط (${qWord(n)} فقط، يُفضَّل 10 على الأقل)`:'أُنشئ رابط الطلاب ✓',3000);
+};
+$('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);toast('نُسخ الرابط')}catch(e){const t=$('shareUrl');t.focus();t.select();toast('حدّد الرابط وانسخه يدويًا')}};
+let shared=false;
+try{
+ const m=location.hash.match(/^#L=([A-Za-z0-9_-]+)/);
+ if(m){const d=JSON.parse(b64d(m[1]));
+  const qs=(d.q||[]).filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&x[0].trim()&&Array.isArray(x[1])&&x[1].length===3&&x[1].every(c=>typeof c==='string'&&c.trim())&&[0,1,2].includes(x[2]))
+   .map(x=>({id:newId(),q:x[0].trim().slice(0,300),choices:x[1].map(c=>c.trim().slice(0,120)),answer:x[2],explanation:String(x[3]||'').slice(0,200)}));
+  if(qs.length){lesson={title:String(d.t||'').slice(0,80),subject:String(d.s||'').slice(0,40),grade:String(d.g||'').slice(0,30),questions:qs};shared=true;$('teacherBtn').hidden=true}
+ }
+}catch(e){}
 
 /* ---------------- boot ---------------- */
 buildBar();soundLabel();renderHome();
